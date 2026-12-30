@@ -1,0 +1,15 @@
+# Ignore secrets, local venvs, caches, and tests from Docker build contexts
+.env
+*.env
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.git/
+.gitignore
+tests/
+README.md
+*.log
+.DS_Store
+Thumbs.db

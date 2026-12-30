@@ -1,0 +1,31 @@
+# Harry's Mini Drive - systemd Service Unit (Backend EC2)
+# Save to: /etc/systemd/system/harrys-mini-drive.service
+#
+# Enable and start with:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now harrys-mini-drive
+#   sudo systemctl status harrys-mini-drive
+
+[Unit]
+Description=Harry's Mini Drive Flask API (Gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/opt/harrys-mini-drive/backend
+EnvironmentFile=/etc/harrys-mini-drive.env
+ExecStart=/opt/harrys-mini-drive/venv/bin/gunicorn \
+    --workers 2 \
+    --timeout 60 \
+    --bind 0.0.0.0:3000 \
+    --access-logfile - \
+    --error-logfile - \
+    app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

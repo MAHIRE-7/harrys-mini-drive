@@ -1,0 +1,21 @@
+# Environment secrets (never commit real passwords or endpoints)
+.env
+*.env
+!.env.example
+
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Editor folders
+.vscode/
+.idea/
