@@ -73,11 +73,15 @@ harrys-mini-drive/
 │   ├── index.html                           # Page layout & share/delete modals
 │   ├── styles.css                           # Responsive, screen-recording-friendly styles
 │   ├── app.js                               # XHR progress bar, safe DOM rendering, HTTP copy fallback
-│   ├── Dockerfile                           # Nginx container for Docker Compose
-│   └── nginx.conf                           # Docker Nginx config (proxies to http://backend:3000)
+│   ├── Dockerfile                           # Nginx container (auto-templates BACKEND_HOST/PORT)
+│   ├── nginx.conf.template                  # Nginx proxy template substituted at container startup
+│   ├── docker-compose.yml                   # Standalone Compose file for Frontend EC2
+│   └── .env.example                         # BACKEND_HOST, BACKEND_PORT, FRONTEND_PORT
 ├── backend/
 │   ├── app.py                               # Flask API (6 routes, PyMySQL, boto3 SigV4)
-│   └── Dockerfile                           # Python/Gunicorn container for Docker Compose
+│   ├── Dockerfile                           # Python/Gunicorn container
+│   ├── docker-compose.yml                   # Standalone Compose file for Backend EC2
+│   └── .env.example                         # DB_*, S3_BUCKET, AWS_REGION, BACKEND_PORT
 ├── config/
 │   ├── nginx/
 │   │   └── harrys-mini-drive.conf           # Serves UI & proxies /api and /health to backend
@@ -132,9 +136,29 @@ To preview the API locally against a local MySQL database, copy `.env.example` t
 
 ---
 
-## Docker Compose (Frontend + Backend)
+## Docker Compose
 
-You can also run both modules locally in containers without changing any EC2 configs:
+### Option A: Separate EC2 Instances (Each Module Has Its Own `.env` & Compose File)
+
+**Backend EC2** (set Instance Metadata Options → **Metadata response hop limit = `2`** so `boto3` inside the container can reach the EC2 IAM role):
+```bash
+cd /opt/harrys-mini-drive/backend
+cp .env.example .env
+nano .env   # fill in DB_HOST, DB_USER, DB_PASSWORD, DB_NAME, S3_BUCKET, AWS_REGION
+docker compose up -d --build
+```
+
+**Frontend EC2:**
+```bash
+cd /opt/harrys-mini-drive/frontend
+cp .env.example .env
+nano .env   # set BACKEND_HOST to your Backend EC2 private IPv4
+docker compose up -d --build
+```
+
+`frontend/nginx.conf.template` automatically plugs in `BACKEND_HOST` and `BACKEND_PORT` when the container starts (no `sed` needed).
+
+### Option B: Both Together Locally (Root Compose File)
 
 ```bash
 cp .env.example .env
@@ -143,11 +167,11 @@ cp .env.example .env
 docker compose up --build
 ```
 
-- **Frontend (Nginx):** `http://localhost:8080`
-- **Backend (Flask/Gunicorn):** `http://localhost:3000` (and proxied via Nginx at `http://localhost:8080/api/` and `http://localhost:8080/health`)
+- **Frontend (Nginx):** `http://localhost:8080` (uses default `BACKEND_HOST=backend`)
+- **Backend (Flask/Gunicorn):** `http://localhost:3000` (also proxied at `http://localhost:8080/api/` and `http://localhost:8080/health`)
 - Stop containers with `docker compose down`.
 
-> Note: `frontend/nginx.conf` proxies to `http://backend:3000` (Docker service name), while `config/nginx/harrys-mini-drive.conf` remains unchanged for the EC2 tutorial setup (`BACKEND_PRIVATE_IP:3000`). Do **not** bake AWS access keys into Docker images.
+> Note: `config/nginx/harrys-mini-drive.conf` remains unchanged for the non-Docker EC2 Nginx setup. Do **not** bake AWS access keys into Docker images.
 
 ---
 

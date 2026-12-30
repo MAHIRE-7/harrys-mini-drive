@@ -1,0 +1,22 @@
+# Harry's Mini Drive - Backend Docker Compose (for Backend EC2 or standalone run)
+#
+# Usage from backend/:
+#   cp .env.example .env
+#   nano .env
+#   docker compose up -d --build
+#
+# Note on Backend EC2 (Amazon Linux 2023):
+#   Set Instance Metadata Options -> "Metadata response hop limit" = 2
+#   so boto3 inside the container can reach the EC2 IAM role credentials.
+
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    container_name: harrys-mini-drive-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
